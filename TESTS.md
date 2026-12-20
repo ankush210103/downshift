@@ -26,7 +26,6 @@ The tests use a small synthetic catalog (`fixtures.ts`) with round numbers, so t
 | does not cache prefixes below the provider minimum | Minimum cacheable prefix, plus a warning |
 | saves money on a long repeated prefix | Caching lowers cost |
 | discounts only the share of traffic that can wait | Batch math |
-| does not stack batch on cache pricing for providers where they don't combine | Groq-style non-stacking discounts |
 | sends the assumed easy share to the cheapest small model when the user must stay frontier | Routing lever and its assumed split |
 | **lever savings sum exactly to current minus optimised (no double counting)** | The core interaction proof |
 | measures caching on the recommended model, not the model being replaced | Caching on a replaced model isn't counted |
@@ -45,6 +44,32 @@ The tests use a small synthetic catalog (`fixtures.ts`) with round numbers, so t
 | never routes easy traffic to a model rated 'not recommended' | Router target is at least Basic |
 | finds real savings and stays internally consistent | The brief's example workload, run end to end |
 
-## LLM output validation
+## Cost engine: non-stacking discounts (`engine.test.ts`)
 
-Coming on Day 3, with the plain-English intake feature (at least 2 tests on schema validation).
+| Test | Covers |
+|---|---|
+| does not stack batch on cache pricing for providers where they don't combine | Groq-style providers: you get the better of the two discounts, never their product |
+
+## LLM output validation: `src/lib/intake/__tests__/schema.test.ts`
+
+These tests cover `validateIntakeOutput`, the trust boundary between the LLM and the engine.
+
+| Test | Covers |
+|---|---|
+| accepts a well-formed response and keeps the inferred flags | Happy path; "AI guess" flags survive |
+| rejects responses that are not the expected shape | `null`, plain text, an unknown task type |
+| rejects out-of-range numbers instead of passing them to the engine | share 70 instead of 0.7, negative requests, 5M tokens |
+| rejects an empty extraction so the UI falls back to the manual form | Non-workload text |
+| replaces an unknown model id with a default and flags it for review | "gpt-4" becomes a catalog id, marked inferred |
+| rejects more than 10 lines | Size bound |
+| lists every catalog model id so the LLM can only pick priced models | Prompt and catalog stay in sync |
+| is a constant with no per-request data, so it can be cached | Prompt-caching hygiene |
+
+## Share URLs: `src/lib/__tests__/workload.test.ts`
+
+| Test | Covers |
+|---|---|
+| round-trips a workload through the URL-safe encoding | Database-free share links, including Unicode labels |
+| returns null for tampered or garbage input instead of throwing | Bad base64, truncated ids, an unknown model in a crafted URL |
+
+**Total: 34 tests in 4 files.** Run a single file with `npx vitest run src/lib/intake`.
