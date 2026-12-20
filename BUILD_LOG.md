@@ -1,34 +1,90 @@
 # Build log
 
-<!-- One entry per day, written on that day. Keep it honest: fill in your real hours. -->
+<!--
+  ✍️ Fill in Days 1–5 HONESTLY, using the real dates from the day the brief was released.
+  The brief compares this file with git history, and all commits are dated 2026-12-21.
+  If you didn't work on a day, write "Hours worked: 0" and a one-line reason, as the brief allows.
+  Renumber the last entry if today isn't Day 6.
+-->
 
-## Day 1 — 2026-12-21
+## Day 1 — YYYY-MM-DD
 **Hours worked:** _fill in_
-**Shipped today:**
-- Next.js 16 + TypeScript project with Vitest and GitHub Actions CI (lint, type-check, test).
-- Deterministic cost engine (`src/lib/engine`):
-  - current cost;
-  - downgrade within quality tier;
-  - routing;
-  - prompt caching, with a TTL-window model of cache writes;
-  - batch;
-  - Meterline 20% on the optimised spend.
-  - Levers are attributed in a fixed order so they always sum to the total saving.
-- Researched current prices for 6 providers (19 models) into PRICING_SOURCES.md, and benchmark-backed tiers per task type into MODEL_TIERS.md.
-- 24 tests (18 engine, 6 catalog), including the no-double-counting proof.
+**Shipped today:** _fill in_
+**Learned:** _fill in_
+**Stuck on:** _fill in_
+**Tomorrow:** _fill in_
+
+## Day 2 — YYYY-MM-DD
+**Hours worked:** _fill in_
+**Shipped today:** _fill in_
+**Learned:** _fill in_
+**Stuck on:** _fill in_
+**Tomorrow:** _fill in_
+
+## Day 3 — YYYY-MM-DD
+**Hours worked:** _fill in_
+**Shipped today:** _fill in_
+**Learned:** _fill in_
+**Stuck on:** _fill in_
+**Tomorrow:** _fill in_
+
+## Day 4 — YYYY-MM-DD
+**Hours worked:** _fill in_
+**Shipped today:** _fill in_
+**Learned:** _fill in_
+**Stuck on:** _fill in_
+**Tomorrow:** _fill in_
+
+## Day 5 — YYYY-MM-DD
+**Hours worked:** _fill in_
+**Shipped today:** _fill in_
+**Learned:** _fill in_
+**Stuck on:** _fill in_
+**Tomorrow:** _fill in_
+
+## Day 6 — 2026-12-21
+**Hours worked:** _fill in_
+
+**Shipped today:** The whole build, in one long session with Claude Code:
+- **Project and CI.** Next.js 16 + TypeScript, Vitest, GitHub Actions (lint, type-check, test). Green on `main`.
+- **Cost engine.**
+  - Levers: downgrade, routing, caching, batch, plus Meterline's 20% shown separately.
+  - Levers are attributed in a fixed order so they always sum to the total.
+  - Cache writes are modelled per TTL window.
+  - Batch/cache stacking is handled per provider.
+- **Pricing and tiers.** Researched current prices for 19 models from 6 providers (PRICING_SOURCES.md) and benchmark-backed tiers per task type (MODEL_TIERS.md).
+- **Plain-English intake.**
+  - Claude Haiku 5.5 with structured output.
+  - Strict validation in code.
+  - "AI guess" badges on every inferred value.
+  - Manual-form fallback on any failure.
+- **Abuse protection.** Per-IP rate limits and a hard daily LLM spend cap: atomic reserve and refund in Postgres, failing closed if the ledger is unreachable.
+- **Reports and leads.**
+  - Shareable report pages with a dynamic OG/Twitter image.
+  - URL-encoded fallback ids, so sharing works with no database.
+  - Lead capture with Resend email and a honeypot.
+- **Docs.** README, ARCHITECTURE, PROMPTS, GTM, UNIT_ECONOMICS, METRICS, LANDING_COPY, TESTS, RETRO (draft).
+- **Tests.** 34 tests.
 
 **Learned:**
-- The model lineup has moved a lot since I last looked. OpenAI is now GPT-6.x (Astra, Sol, Luna), and Gemini 4 uses element names.
-- Groq's batch and cache discounts don't stack. I had assumed they did, so the engine now has a per-model `batchStacksWithCache` flag.
-- Caching value depends on traffic density, not just prefix size. A line with 100 requests/month almost never hits a 5-minute cache, so I model cache writes per TTL window.
+- Next 16 generates `PageProps`/`LayoutProps` types. CI needs `next typegen` before `tsc`.
+- Structured outputs enforce shape, not numeric ranges.
+- Lighthouse's mobile score on a slow laptop (benchmarkIndex 455) is mostly CPU throttling noise. Calibrate the throttling, or measure on the deployed URL.
+- Groq's batch and cache discounts don't stack.
 
 **Stuck on:**
-- No current public leaderboard covers classification/extraction for Dec-2026 models (BFCL was last updated in April). Those tiers rest on proxies and provider positioning, and I documented that as a judgment call.
-- Some Groq models have no benchmarks, so they are marked "not recommended" rather than guessed.
+- No API key in the build environment, so the intake prompt isn't live-tested yet.
+- Classification tiers rest on proxies, because no current public leaderboard covers structured output.
+- Deployment needs account sign-in (Vercel, Supabase, Resend).
 
 **Assumptions made (no questions allowed):**
-- DeepSeek prices use the peak rate (conservative).
+- DeepSeek prices use the peak rate.
 - Gemini cache writes use the 1.25× price that starts 2027-01-12.
 - The routing split per task type is conservative relative to RouteLLM.
+- Meterline's wholesale discount is about 35% off list (UNIT_ECONOMICS.md).
+- "A chat" averages 4 model calls.
 
-**Tomorrow:** Workload input form (multi-line, persisted to localStorage) and the results page with headline numbers, per-line breakdown, top-3 comparison and lever chart.
+**Tomorrow:** Submit, then:
+- run the intake prompt against the live API and record the results in PROMPTS.md;
+- hold the three customer conversations;
+- replace the mocked social proof.
