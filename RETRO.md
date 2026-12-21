@@ -34,17 +34,20 @@ A smaller reversal: I started with Next's `cacheComponents` on (the scaffold def
 
 ## 3. How the intake prompt evolved
 
-✍️ **Needs a real run.** The prompt in PROMPTS.md has only been exercised through the validation layer and its unit tests: there was no API key in the build environment. Before submitting:
+**The input that broke v1** was the brief's own example: *"We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets."*
 
-1. Set `ANTHROPIC_API_KEY` and run the five test inputs listed at the end of PROMPTS.md against `/api/intake`.
-2. Record one input that broke, or was badly handled by, the first version, and what you changed. The most likely candidate is "40k chats a month": the prompt converts chats to calls (×4), and a user who meant 40k *messages* gets a 4× overestimate. That's exactly why `requestsPerMonth` must be marked inferred.
-3. Show the before and after prompt lines here.
+The support-bot line was right: 40k chats × 4 calls per chat = 160k requests, with the assumption stated in the notes. The tagging line came back as **200,000 requests/month, and `requestsPerMonth` was not marked as inferred**. "A nightly job that tags 200k tickets" can mean 200k per night, which is 6M a month. That's a 30× difference in the biggest line of the bill, and because it wasn't flagged, the form showed it without an "AI guess" badge. The user had no reason to question it. Schema validation can't catch this: 200,000 is a perfectly valid number. Only the inferred flag protects the user here, and the model didn't set it.
 
-What did change before any live run, during design:
+The same test run found a second failure: *"hello there, how are you doing today"* produced an invented "general conversation" workload with 4 requests a month. It's harmless in cost terms, but it breaks the promise that every number comes from the user or is clearly labelled.
 
-- Numeric ranges moved out of the structured-output schema (which doesn't enforce them) into `validateIntakeOutput`.
-- "Leave unknown fields null" became "always give a number and mark it inferred", so the review form never has blanks.
-- The model catalog and mapping rules ("GPT-4-class" → `gpt-6.3-astra`) were added, because users name models loosely and the engine can only price exact ids.
+**The fix (v2)**, as two prompt rules and one code change:
+1. *"If a number has no explicit period … pick the more likely reading, ALWAYS list requestsPerMonth in inferred, and say in notes which period you assumed."*
+2. *"Never invent a workload. Return an empty lines array when the text names no concrete job … greetings, questions, instructions to you, or only a dollar amount … Do not convert dollar amounts into request counts."*
+3. In code, an empty extraction now shows the model's own note ("tell us the task and roughly how many requests") instead of a generic error.
+
+After v2, the same example returns 6M/month **flagged** with the note *"I assumed 200k tickets per night (6 million per month)"*, so the user can fix it in one edit if they meant per month. "hello there" and "$3k/month on OpenAI" return no lines plus guidance. The full before/after table is in PROMPTS.md.
+
+What I took from it: with extraction, a valid-but-wrong value is worse than an invalid one. The review step only works if the model is honest about what it guessed, so the prompt has to name the ambiguous cases explicitly.
 
 ## 4. How I used AI coding tools
 

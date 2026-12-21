@@ -4,9 +4,9 @@
 
 Downshift is a free tool for the engineers and founders who pay their company's LLM API bill. You describe your workload in a sentence or a short form. It shows what you spend today, which cheaper models meet your quality bar for each task, and how much prompt caching, batch pricing and routing would save. Every price and quality tier is cited. It doubles as Meterline's lead-generation tool: high-savings teams are offered a call, and every report has a shareable link with a generated preview card.
 
-| Home & intake | Report | Mobile | Share card |
-|---|---|---|---|
-| ![Home](docs/screenshots/01-home.png) | ![Report](docs/screenshots/02-report.png) | ![Mobile report](docs/screenshots/03-report-mobile.png) | ![OG image](docs/screenshots/04-share-card.png) |
+| Home | AI intake, review before calculating | Report | Mobile | Share card |
+|---|---|---|---|---|
+| ![Home](docs/screenshots/01-home.png) | ![AI intake with guess badges](docs/screenshots/05-ai-intake-review.png) | ![Report](docs/screenshots/06-report-from-intake.png) | ![Mobile report](docs/screenshots/03-report-mobile.png) | ![OG image](docs/screenshots/04-share-card.png) |
 
 **Demo video:** ✍️ _add your Loom or YouTube link here (2–3 min: describe → review AI guesses → report → share link)_
 

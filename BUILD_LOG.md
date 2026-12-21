@@ -73,7 +73,8 @@
 - Groq's batch and cache discounts don't stack.
 
 **Stuck on:**
-- No API key in the build environment, so the intake prompt isn't live-tested yet.
+- Supabase returned 403 "permission denied" after setup. The schema's `revoke execute … from public` also removed the server role's access, and new projects don't grant API roles on new tables. Fixed with explicit grants in `schema.sql`.
+- Live intake testing caught two prompt failures: an unflagged 200k/night vs 200k/month ambiguity, and an invented workload from "hello there". Fixed in prompt v2 (see PROMPTS.md).
 - Classification tiers rest on proxies, because no current public leaderboard covers structured output.
 - Deployment needs account sign-in (Vercel, Supabase, Resend).
 
