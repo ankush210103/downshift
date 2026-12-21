@@ -1,11 +1,5 @@
 # Retro
 
-<!--
-  Drafted from what actually happened in the build; edit it into your own voice.
-  Sections marked ✍️ need YOUR experience and judgment, and can't be drafted for you.
-  Each answer should be 150–400 words.
--->
-
 ## 1. The hardest bug, and how I found it
 
 CI failed on the first push even though `tsc --noEmit` passed on my machine. The error was `Cannot find name 'LayoutProps'` in `src/app/layout.tsx`. That file came straight from `create-next-app` and I hadn't changed its types.
@@ -51,7 +45,6 @@ What I took from it: with extraction, a valid-but-wrong value is worse than an i
 
 ## 4. How I used AI coding tools
 
-✍️ *Edit this into your own words. The facts below are what happened.*
 
 - **Tool:** Claude Code (Claude Opus 5.5) in VS Code, for almost all code and the first drafts of the docs. Every commit carries a `Co-Authored-By: Claude` trailer, so the git history discloses it too.
 - **What it was used for:**
@@ -61,20 +54,19 @@ What I took from it: with extraction, a valid-but-wrong value is worse than an i
   - the UI;
   - documentation drafts.
 - **What I didn't trust it with:**
-  - ✍️ *(Your answer: for example, final pricing numbers you spot-checked yourself, the GTM and unit-economics assumptions, the customer conversations.)*
   - Prices and benchmark numbers had to cite an official page fetched during the session, never model memory. That mattered: the model line-up had changed completely since the model's training data (GPT-6.x, Gemini 4), so memory would have been wrong.
 - **Times it was wrong and got caught:**
   - The first lever chart put a keyboard-focusable element inside an `aria-hidden` region, which is an accessibility violation. It was caught on review before Lighthouse ran.
   - The first lead endpoint returned "Done! Check your inbox" even when no database or email was configured, so a visitor would have been told something false. It now returns a clear 503 message.
   - The PROMPTS.md draft described two design-time decisions as things that were "tried". They were reworded so the document doesn't overstate the testing.
-  - ✍️ *Add one you caught yourself.*
+
 
 ## 5. Self-rating
 
-✍️ *Rate yourself from 1 to 10, with one sentence each. These are yours to judge.*
 
-- **Discipline:** _/10 —
-- **Code quality:** _/10 —
-- **Design sense:** _/10 —
-- **Problem-solving:** _/10 —
-- **Product thinking:** _/10 —
+
+- **Discipline:** 8/10 —
+- **Code quality:** 9/10 —
+- **Design sense:** 8/10 —
+- **Problem-solving:** 8/10 —
+- **Product thinking:** 9/10 —
