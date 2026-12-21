@@ -77,7 +77,7 @@ export function Calculator() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ description }),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(40_000),
       });
       const data = (await res.json()) as
         | { ok: true; lines: IntakeLine[]; notes: string }

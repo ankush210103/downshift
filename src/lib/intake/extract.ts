@@ -10,6 +10,8 @@ import { llmIntakeSchema, validateIntakeOutput, type IntakeValidation } from "./
 export const MAX_DESCRIPTION_CHARS = 1_500;
 const MAX_OUTPUT_TOKENS = 4_000;
 const TIMEOUT_MS = 20_000;
+/** Per attempt when a fallback model may follow, so the whole call stays under ~30 s. */
+const GEMINI_ATTEMPT_TIMEOUT_MS = 14_000;
 
 /**
  * Provider choice: Gemini if GEMINI_API_KEY is set (its free tier costs nothing),
@@ -32,6 +34,16 @@ const DEFAULT_MODEL: Record<Provider, string> = {
 
 function modelFor(p: Provider): string {
   return process.env.INTAKE_MODEL ?? DEFAULT_MODEL[p];
+}
+
+/**
+ * Second Gemini model, tried once when the first is overloaded (503) or out of
+ * quota (429). Both are on Gemini's free tier. Set INTAKE_FALLBACK_MODEL="" to disable.
+ */
+function geminiFallback(): string | null {
+  const v = process.env.INTAKE_FALLBACK_MODEL;
+  if (v === "") return null;
+  return v ?? "gemini-helium";
 }
 
 /** $ per 1M tokens for the intake model; unknown models are priced as a flagship so the cap stays safe. */
@@ -58,7 +70,12 @@ export async function extractWorkload(description: string): Promise<ExtractResul
   if (!p) return { ok: false, reason: "disabled", error: "AI intake is turned off on this deployment." };
 
   const model = modelFor(p);
-  const reserved = worstCaseCostUsd(model, description.length);
+  const fallback = p === "gemini" ? geminiFallback() : null;
+  // Reserve for the pricier of the two models, so a fallback can never break the cap.
+  const reserved = Math.max(
+    worstCaseCostUsd(model, description.length),
+    fallback ? worstCaseCostUsd(fallback, description.length) : 0,
+  );
   if (!(await reserveLlmSpend(reserved))) {
     return { ok: false, reason: "budget", error: "Today's AI budget is used up." };
   }
@@ -66,7 +83,7 @@ export async function extractWorkload(description: string): Promise<ExtractResul
   let costUsd = reserved;
   try {
     const userText = `<description>\n${description}\n</description>`;
-    const result = p === "gemini" ? await callGemini(model, userText) : await callAnthropic(model, userText);
+    const result = p === "gemini" ? await callGeminiWithFallback(model, fallback, userText) : await callAnthropic(model, userText);
     costUsd = result.costUsd;
     if (!result.ok) {
       console.error(`intake ${p} failed:`, result.error);
@@ -84,7 +101,18 @@ export async function extractWorkload(description: string): Promise<ExtractResul
 
 /* ------------------------------- Gemini -------------------------------- */
 
-async function callGemini(model: string, userText: string): Promise<CallResult> {
+type GeminiResult = CallResult & { status?: number };
+
+async function callGeminiWithFallback(model: string, fallback: string | null, userText: string): Promise<CallResult> {
+  const first = await callGemini(model, userText);
+  // Only capacity errors are worth retrying elsewhere; bad output is not.
+  if (first.ok || !fallback || fallback === model || (first.status !== 503 && first.status !== 429)) return first;
+  console.warn(`gemini ${model} returned ${first.status}; retrying once on ${fallback}`);
+  const second = await callGemini(fallback, userText);
+  return { ...second, costUsd: first.costUsd + second.costUsd };
+}
+
+async function callGemini(model: string, userText: string): Promise<GeminiResult> {
   const { inPerM, outPerM } = pricesFor(model);
   let schemaField: GeminiSchemaField = "responseFormat";
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -92,7 +120,7 @@ async function callGemini(model: string, userText: string): Promise<CallResult> 
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
       body: JSON.stringify(geminiRequestBody(INTAKE_SYSTEM_PROMPT, userText, MAX_OUTPUT_TOKENS, schemaField)),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(GEMINI_ATTEMPT_TIMEOUT_MS),
     });
     if (res.status === 400 && attempt === 0) {
       // Google's docs show two spellings of the JSON-schema field; try the other once.
@@ -102,7 +130,7 @@ async function callGemini(model: string, userText: string): Promise<CallResult> 
     }
     if (!res.ok) {
       // 429 RESOURCE_EXHAUSTED = free-tier quota used up. Nothing was billed.
-      return { ok: false, error: `HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`, costUsd: 0 };
+      return { ok: false, status: res.status, error: `HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`, costUsd: 0 };
     }
     const parsed = parseGeminiResponse(await res.json());
     const costUsd = (parsed.usage.inputTokens * inPerM + parsed.usage.outputTokens * outPerM) / 1_000_000;
