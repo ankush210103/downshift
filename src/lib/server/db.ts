@@ -15,10 +15,12 @@ export interface Db {
 
 function createDb(url: string, key: string): Db {
   const base = `${url.replace(/\/$/, "")}/rest/v1`;
-  const headers = {
+  // Legacy service_role keys are JWTs and also go in Authorization. New-style
+  // secret keys (sb_secret_...) are not JWTs and belong only in the apikey header.
+  const headers: Record<string, string> = {
     apikey: key,
-    Authorization: `Bearer ${key}`,
     "Content-Type": "application/json",
+    ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
   };
 
   async function call(path: string, init: RequestInit): Promise<Response> {
