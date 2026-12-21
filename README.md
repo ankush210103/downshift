@@ -8,7 +8,7 @@ Downshift is a free tool for the engineers and founders who pay their company's 
 |---|---|---|---|---|
 | ![Home](docs/screenshots/01-home.png) | ![AI intake with guess badges](docs/screenshots/05-ai-intake-review.png) | ![Report](docs/screenshots/06-report-from-intake.png) | ![Mobile report](docs/screenshots/03-report-mobile.png) | ![OG image](docs/screenshots/04-share-card.png) |
 
-**Demo video:** ✍️ _add your Loom or YouTube link here (2–3 min: describe → review AI guesses → report → share link)_
+**Demo video (1 min 50 s, captioned):** [docs/demo/downshift-demo.mp4](docs/demo/downshift-demo.mp4). It covers: plain-English description → AI fills the form → review the guesses → report → share link and preview card. It's a scripted recording of the live site, with captions in place of narration.
 
 ## Quick start
 
