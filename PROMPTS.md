@@ -4,10 +4,11 @@ Downshift uses an LLM in exactly one place: turning a plain-English description 
 
 | | |
 |---|---|
-| Code | [`src/lib/intake/prompt.ts`](src/lib/intake/prompt.ts) (prompt), [`schema.ts`](src/lib/intake/schema.ts) (schemas and validation), [`extract.ts`](src/lib/intake/extract.ts) (the call) |
-| Model | `claude-haiku-5-5` by default, overridable with `INTAKE_MODEL` |
-| Settings | `output_config.effort: "low"`, `max_tokens: 4000`, structured output via `zodOutputFormat`, 20 s timeout, 1 retry |
-| Caching | The system prompt is a constant and carries `cache_control: ephemeral`, so repeated calls bill it at the cache-read price |
+| Code | [`src/lib/intake/prompt.ts`](src/lib/intake/prompt.ts) (prompt), [`schema.ts`](src/lib/intake/schema.ts) (schemas and validation), [`gemini.ts`](src/lib/intake/gemini.ts) and [`extract.ts`](src/lib/intake/extract.ts) (the calls) |
+| Provider | **Gemini** (`gemini-3.1-flash-lite`) if `GEMINI_API_KEY` is set, otherwise **Anthropic** (`claude-haiku-5-5`). Same prompt, same schema, same validation for both |
+| Gemini settings | REST `generateContent`; JSON output via `generationConfig.responseFormat.text.schema` (retries once with `responseJsonSchema` on a 400, since Google's docs show both); `thinkingLevel: "minimal"`; `maxOutputTokens: 4000`; 20 s timeout |
+| Anthropic settings | `output_config.effort: "low"`, `max_tokens: 4000`, structured output via `zodOutputFormat`, 20 s timeout, 1 retry; system prompt carries `cache_control: ephemeral` |
+| Schema source | The JSON Schema sent to Gemini is generated from the same zod schema (`z.toJSONSchema`) that validates the reply, so the two can't drift |
 
 ## System prompt (verbatim)
 
@@ -116,7 +117,7 @@ Tests: [`src/lib/intake/__tests__/schema.test.ts`](src/lib/intake/__tests__/sche
 2. **Defaults are written into the prompt as numbers.** "Estimate token counts" alone gives a different guess on every run. Fixed per-task defaults (classification: 600 in / 30 out, and so on) make estimates consistent and explainable. Because the model must list them in `inferred`, the UI can mark every guess.
 3. **The catalog is in the prompt, with explicit mapping rules.** Users write "GPT-4-class" or "Claude Sonnet". Listing our exact ids and giving mapping examples means the model picks something we can price. Code still checks the id.
 4. **"A chat averages 4 model calls."** Users count conversations, but they're billed per call. This is the assumption most likely to be wrong, so the model must mark `requestsPerMonth` as inferred and say so in `notes`. A wrong guess gets corrected before any cost is shown.
-5. **A cheap model at low effort.** This is a short extraction task. Haiku 5.5 at low effort keeps the worst-case call around $0.002, which is what makes the $4/day cap allow roughly 2,000 extractions a day.
+5. **A cheap model at minimal or low reasoning.** This is a short extraction task. Gemini 3.1 Flash-Lite is free on Google's free tier and about $0.007 worst case per call on the paid tier. Haiku 5.5 is about $0.002. Either way, the $4/day cap allows hundreds to thousands of calls.
 6. **Prompt-injection hygiene.** The description is wrapped in tags and treated as data. The output is a fixed schema with no free-text field that gets executed. Even a successful injection can only produce form values, and the user reviews those.
 
 ## What didn't work or was rejected, and open items

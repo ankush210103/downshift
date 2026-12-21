@@ -65,6 +65,14 @@ These tests cover `validateIntakeOutput`, the trust boundary between the LLM and
 | lists every catalog model id so the LLM can only pick priced models | Prompt and catalog stay in sync |
 | is a constant with no per-request data, so it can be cached | Prompt-caching hygiene |
 
+## Gemini provider: `src/lib/intake/__tests__/gemini.test.ts`
+
+| Test | Covers |
+|---|---|
+| extracts the JSON payload and counts thinking tokens as output | Response parsing and cost accounting for the spend cap |
+| fails cleanly on truncated output, blocked responses and non-JSON text | `MAX_TOKENS`, empty candidates and prose instead of JSON all route to the manual-form fallback |
+| sends the zod-derived JSON schema and minimal thinking | Request shape |
+
 ## Share URLs: `src/lib/__tests__/workload.test.ts`
 
 | Test | Covers |
@@ -72,4 +80,4 @@ These tests cover `validateIntakeOutput`, the trust boundary between the LLM and
 | round-trips a workload through the URL-safe encoding | Database-free share links, including Unicode labels |
 | returns null for tampered or garbage input instead of throwing | Bad base64, truncated ids, an unknown model in a crafted URL |
 
-**Total: 34 tests in 4 files.** Run a single file with `npx vitest run src/lib/intake`.
+**Total: 37 tests in 5 files.** Run a single file with `npx vitest run src/lib/intake`.

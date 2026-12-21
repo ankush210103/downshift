@@ -25,7 +25,7 @@ Supporting line under the CTA: *Free, no login, about 60 seconds. We only ask fo
 ## FAQ
 
 **Is my data stored?**
-Only what's needed for your share link: the models, volumes and percentages you entered. We never ask for or store prompts. If you ask us to email the report, we store your email (and company, if you give it) separately. They never appear on the public report page. AI intake descriptions are sent to the model provider to fill the form and aren't stored by us.
+Only what's needed for your share link: the models, volumes and percentages you entered. We never ask for or store prompts. If you ask us to email the report, we store your email (and company, if you give it) separately. They never appear on the public report page. If you use the plain-English box, your description is sent to the AI provider (Google Gemini) to fill the form. We don't store it, but on Google's free tier Google may use it to improve its products, so don't paste anything confidential.
 
 **How accurate is this?**
 The cost maths is exact for the numbers you enter, at list prices taken from each provider's official pricing page (each one is cited and dated). Recommendations rely on public benchmarks, which are a guide, not a guarantee for your prompts. So treat a recommended switch as "worth testing on 100 real requests", not "switch tonight". Token counts you estimate yourself are usually the biggest source of error.

@@ -3,7 +3,7 @@ import { Calculator } from "@/components/Calculator";
 const FAQ = [
   {
     q: "Is my data stored?",
-    a: "Your workload numbers are stored only when you create a report, so the share link works. We store the models, volumes and shares, never prompts. Your email and company are stored only if you ask us to send the report, and they never appear on the public page.",
+    a: "Your workload numbers are stored only when you create a report, so the share link works. We store the models, volumes and shares, never prompts. If you use the plain-English box, your description is sent to an AI provider (Google Gemini) to fill the form. We don't keep it, but on Google's free tier Google may use it to improve its products, so leave out anything confidential. Your email and company are stored only if you ask us to send the report, and they never appear on the public page.",
   },
   {
     q: "How accurate is this?",

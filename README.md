@@ -31,8 +31,8 @@ Copy [`.env.example`](.env.example) to `.env.local` to enable the rest:
 
 | Variable | What it enables |
 |---|---|
-| `ANTHROPIC_API_KEY` | Plain-English intake |
-| `INTAKE_MODEL` | Intake model (default `claude-haiku-5-5`) |
+| `GEMINI_API_KEY` **or** `ANTHROPIC_API_KEY` | Plain-English intake. Gemini is used if its key is set (free tier available); otherwise Anthropic |
+| `INTAKE_PROVIDER`, `INTAKE_MODEL` | Optional overrides (defaults: `gemini-3.1-flash-lite` / `claude-haiku-5-5`) |
 | `LLM_DAILY_CAP_USD` | Hard daily LLM spend cap across all visitors (default `4`) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Report storage with short ids, leads, shared rate limits, the spend ledger |
 | `IP_HASH_SALT` | Salt for hashing IPs before they're stored |
@@ -76,7 +76,7 @@ Copy [`.env.example`](.env.example) to `.env.local` to enable the rest:
    - The cost is long URLs in fallback mode, and price updates change old reports. That is intended: a report always shows today's prices.
 
 5. **A hard spend cap that fails closed, rather than a soft budget.**
-   - Before each LLM call we atomically reserve its *worst-case* cost in Postgres (input capped at 1,500 characters, `max_tokens` 4,000, Haiku pricing), and refund the difference afterwards. Concurrent requests can't overshoot the $4/day cap, which is under the brief's $5.
+   - Before each LLM call we atomically reserve its *worst-case* cost in Postgres (input capped at 1,500 characters, `max_tokens` 4,000, intake-model pricing), and refund the difference afterwards. Concurrent requests can't overshoot the $4/day cap, which is under the brief's $5.
    - If the ledger is unreachable, we don't call the LLM.
    - The cost is that a database outage disables AI intake, but the manual form always works, so nothing breaks.
 

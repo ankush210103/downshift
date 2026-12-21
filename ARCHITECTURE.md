@@ -20,7 +20,7 @@ flowchart LR
   end
 
   subgraph External
-    A[(Anthropic API<br/>Claude Haiku 5.5)]
+    A[(Gemini API or Anthropic API<br/>Flash-Lite / Haiku 5.5)]
     DB[(Supabase Postgres<br/>reports · leads · rate_limits · llm_spend)]
     R[(Resend email)]
   end
@@ -40,7 +40,7 @@ flowchart LR
 ## Data flow: plain English to report
 
 1. **Describe.** The visitor types up to 1,500 characters. `POST /api/intake` checks the length, then the per-IP limits (5/min, 25/day), then reserves the call's worst-case cost against the daily cap.
-2. **Extract.** One Claude call with structured output returns workload lines plus an `inferred` list per line. `validateIntakeOutput` re-checks every value in code: shape, ranges, known model ids. On any failure the API returns a message and the browser keeps showing the manual form.
+2. **Extract.** One LLM call (Gemini if configured, otherwise Claude) with structured output returns workload lines plus an `inferred` list per line. `validateIntakeOutput` re-checks every value in code: shape, ranges, known model ids. On any failure the API returns a message and the browser keeps showing the manual form.
 3. **Review.** The extracted values fill the form. Guessed values carry an **AI guess** badge until the user edits them. Nothing is calculated yet. The form autosaves to `localStorage`.
 4. **Save.** "Show my savings" posts the lines to `/api/reports`. The server validates them with the shared zod schema and stores **inputs only** (no email, no prompts). It returns a short id, or a self-contained `x.<base64>` id if no database is configured or the insert fails.
 5. **Calculate.** `/r/[id]` loads the inputs and runs `buildReport(MODELS, lines)` on the server. The page, `generateMetadata` and the OG image all call the same deterministic engine, so the headline, the share card and the breakdown can never disagree.
@@ -68,12 +68,12 @@ The recommended plan is the cheapest **fully-levered** option among the models t
 | **Tailwind, no component library** | The UI is a form and a report. A component library would cost more bundle size (Lighthouse ≥ 85 on mobile) than it saves in time. |
 | **Supabase Postgres over raw `fetch`** | It's a real database with atomic SQL functions for the rate limiter and spend ledger. Four calls didn't justify `supabase-js` in the bundle. |
 | **Resend** | One HTTP call, free tier, good deliverability. |
-| **Claude Haiku 5.5 for intake** | It's the cheapest current model that does structured extraction reliably ($0.10/$0.50 per 1M tokens). Structured outputs plus zod give schema-checked JSON. |
+| **Gemini 3.1 Flash-Lite or Claude Haiku 5.5 for intake** | Both are small models built for extraction with structured JSON output. Gemini has a free tier, so the demo costs nothing; Haiku is the paid fallback. The provider sits behind one function, and the same zod schema validates either reply. |
 | **No zod in the browser** | Zod added about 120 KB to the client bundle. The browser uses a tiny hand-written validator for UX, and the server re-validates everything with zod. |
 
 ## Keeping LLM cost and latency bounded
 
-- **Cost per call is capped by construction.** The input is at most 1,500 characters plus a ~1K-token cached system prompt, and `max_tokens` is 4,000. At Haiku 5.5 prices the worst case is about $0.002 per call.
+- **Cost per call is capped by construction.** The input is at most 1,500 characters plus a ~1K-token cached system prompt, and `max_tokens` is 4,000. The worst case is about $0.007 per call at Flash-Lite's paid prices ($0 on the free tier) and $0.002 at Haiku's.
 - **A hard daily cap ($4, below the brief's $5 limit).** Before each call we atomically reserve the worst-case cost in Postgres (`reserve_llm_spend`). After the call we refund the unused part, based on the real `usage`. Concurrent requests therefore can't overshoot. If the ledger is unreachable we **fail closed**: no call is made.
 - **When the cap is hit:** the API returns "Today's AI budget is used up". The UI shows it above the manual form, which keeps working. The cap resets at 00:00 UTC.
 - **Per-IP limits:** 5/min and 25/day on intake, 30 reports/hour, 5 leads/hour. IPs are stored only as salted SHA-256 hashes.
