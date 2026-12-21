@@ -64,7 +64,11 @@ export function validateIntakeOutput(raw: unknown): IntakeValidation {
   const shape = llmIntakeSchema.safeParse(raw);
   if (!shape.success) return { ok: false, error: "The response did not match the expected shape." };
   const { lines, notes } = shape.data;
-  if (lines.length === 0) return { ok: false, error: "No workload was found in the description." };
+  if (lines.length === 0) {
+    // The model explains what was missing; pass that on instead of a generic error.
+    const hint = notes.trim().slice(0, 300);
+    return { ok: false, error: hint ? `No workload found. ${hint}` : "No workload was found in the description." };
+  }
   if (lines.length > MAX_LINES) return { ok: false, error: `More than ${MAX_LINES} workload lines.` };
 
   const out: IntakeLine[] = [];
