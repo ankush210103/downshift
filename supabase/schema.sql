@@ -74,4 +74,14 @@ returns void language sql as $$
   update llm_spend set micro_usd = greatest(0, micro_usd - p_micro_usd) where day = p_day;
 $$;
 
-revoke execute on function hit_rate_limit, reserve_llm_spend, refund_llm_spend from public, anon, authenticated;
+-- Access: only the server's service_role may touch these tables and functions.
+-- Grants are explicit because newer Supabase projects don't auto-expose new
+-- tables to the API roles, and functions are executable by PUBLIC by default.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on reports, leads, rate_limits, llm_spend to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+revoke execute on function hit_rate_limit(text, int, int), reserve_llm_spend(date, bigint, bigint), refund_llm_spend(date, bigint)
+  from public, anon, authenticated;
+grant execute on function hit_rate_limit(text, int, int), reserve_llm_spend(date, bigint, bigint), refund_llm_spend(date, bigint)
+  to service_role;
