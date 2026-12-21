@@ -14,7 +14,9 @@ export interface Db {
 }
 
 function createDb(url: string, key: string): Db {
-  const base = `${url.replace(/\/$/, "")}/rest/v1`;
+  // Accept the project URL with or without the REST path (Supabase shows both forms).
+  const origin = url.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
+  const base = `${origin}/rest/v1`;
   // Legacy service_role keys are JWTs and also go in Authorization. New-style
   // secret keys (sb_secret_...) are not JWTs and belong only in the apikey header.
   const headers: Record<string, string> = {
